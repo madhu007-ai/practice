@@ -67,5 +67,57 @@ async function createOrder(req, res) {
         client?.release();
     }
 }
+async function getKitchenOrders(req, res) {
+    try {
+        const result = await pool.query(
+            `SELECT o.id, t.table_number, o.status, o.created_at,
+              json_agg(json_build_object('name', m.name, 'quantity', i.quantity)) AS items
+       FROM orders o
+       JOIN restaurant_tables t ON t.id = o.table_id
+       JOIN order_items i ON i.order_id = o.id
+       JOIN menu_items m ON m.id = i.menu_item_id
+       WHERE t.restaurant_id = $1 AND o.status IN ('pending', 'preparing', 'ready')
+       GROUP BY o.id, t.table_number
+       ORDER BY o.created_at`,
+            [req.user.restaurantId]
+        );
+        res.json({ success: true, data: result.rows });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Could not load orders" });
+    }
+}
+async function updateOrderStatus(req, res) {
+    const id = Number(req.params.id);
+    const { status } = req.body ?? {};
+    const previous = { preparing: "pending", ready: "preparing", completed: "ready" };
 
-module.exports = { createOrder };
+    if (!Number.isInteger(id) || !Object.hasOwn(previous, status)) {
+        return res.status(400).json({ success: false, message: "Invalid id or status" });
+    }
+
+    try {
+        const result = await pool.query(
+            `WITH updated AS (
+         UPDATE orders o SET status = $1
+         FROM restaurant_tables t
+         WHERE o.id = $2 AND o.table_id = t.id
+           AND t.restaurant_id = $3 AND o.status = $4
+         RETURNING o.id, o.status
+       ), history AS (
+         INSERT INTO order_status_history (order_id, status, changed_by)
+         SELECT id, status, $5 FROM updated
+       )
+       SELECT * FROM updated`,
+            [status, id, req.user.restaurantId, previous[status], req.user.userId]
+        );
+        if (result.rowCount === 0) {
+            return res.status(409).json({ success: false, message: "Order not found or wrong status" });
+        }
+        res.json({ success: true, data: result.rows[0] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Could not update order" });
+    }
+}
+module.exports = { createOrder, getKitchenOrders, updateOrderStatus };
