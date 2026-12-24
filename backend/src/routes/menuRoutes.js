@@ -13,5 +13,4 @@ router.post("/", createMenuItem);
 router.patch("/:id/availability", updateAvailability);
 router.post("/", requireRole("admin"), createMenuItem);
 router.patch("/:id/availability", requireRole("admin", "kitchen"), updateAvailability);
-
 module.exports = router;
