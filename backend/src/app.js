@@ -1,12 +1,14 @@
 const express = require("express");
 const pool = require("./config/db");
+const menuRoutes = require("./routes/menuRoutes");
 
 const app = express();
-app.use(express.json()); // reads JSON request bodies
+app.use(express.json());
 
 app.get("/api/health", (req, res) => {
-    res.status(200).json({ success: true, message: "Three Bits API is running" });
+    res.json({ success: true, message: "Three Bits API is running" });
 });
+
 app.get("/api/health/db", async (req, res) => {
     try {
         const result = await pool.query("SELECT NOW()");
@@ -16,4 +18,7 @@ app.get("/api/health/db", async (req, res) => {
         res.status(500).json({ success: false, message: "Database connection failed" });
     }
 });
+
+app.use("/api/menu", menuRoutes);
+
 module.exports = app;
