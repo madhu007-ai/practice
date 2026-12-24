@@ -20,5 +20,5 @@ app.get("/api/health/db", async (req, res) => {
 });
 
 app.use("/api/menu", menuRoutes);
-
+app.use("/api/auth", require("./routes/authRoutes"));
 module.exports = app;
