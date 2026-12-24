@@ -1,0 +1,29 @@
+const crypto = require("crypto");
+const QRCode = require("qrcode");
+const pool = require("../config/db");
+
+async function createTable(req, res) {
+    const { table_number } = req.body ?? {};
+    if (!Number.isInteger(table_number) || table_number < 1) {
+        return res.status(400).json({ success: false, message: "Valid table_number is required" });
+    }
+
+    try {
+        const token = crypto.randomBytes(16).toString("hex");
+        const result = await pool.query(
+            `INSERT INTO restaurant_tables (restaurant_id, table_number, qr_token)
+       VALUES ($1, $2, $3) RETURNING *`,
+            [req.user.restaurantId, table_number, token]
+        );
+        const qr_code = await QRCode.toDataURL(`http://localhost:5173/table/${token}`);
+        res.status(201).json({ success: true, data: { ...result.rows[0], qr_code } });
+    } catch (error) {
+        if (error.code === "23505") {
+            return res.status(409).json({ success: false, message: "Table already exists" });
+        }
+        console.error(error);
+        res.status(500).json({ success: false, message: "Could not create table" });
+    }
+}
+
+module.exports = { createTable };
