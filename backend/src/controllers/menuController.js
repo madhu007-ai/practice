@@ -35,4 +35,26 @@ async function createMenuItem(req, res) {
         res.status(500).json({ success: false, message: "Could not create item" });
     }
 }
-module.exports = { getMenu, createMenuItem };
+async function updateAvailability(req, res) {
+    const id = Number(req.params.id);
+    const { is_available } = req.body ?? {};
+
+    if (!Number.isInteger(id) || typeof is_available !== "boolean") {
+        return res.status(400).json({ success: false, message: "Valid id and is_available are required" });
+    }
+
+    try {
+        const result = await pool.query(
+            "UPDATE menu_items SET is_available = $1 WHERE id = $2 RETURNING *",
+            [is_available, id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, message: "Item not found" });
+        }
+        res.json({ success: true, data: result.rows[0] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Could not update item" });
+    }
+}
+module.exports = { getMenu, createMenuItem, updateAvailability };

@@ -1,9 +1,14 @@
 const express = require("express");
-const { getMenu, createMenuItem } = require("../controllers/menuController");
+const {
+    getMenu,
+    createMenuItem,
+    updateAvailability,
+} = require("../controllers/menuController");
 
-const router = express.Router();   // create it first
+const router = express.Router();
 
-router.get("/", getMenu);          // then use it
+router.get("/", getMenu);
 router.post("/", createMenuItem);
+router.patch("/:id/availability", updateAvailability);
 
 module.exports = router;
