@@ -15,5 +15,24 @@ async function getMenu(req, res) {
         res.status(500).json({ success: false, message: "Could not load menu" });
     }
 }
+async function createMenuItem(req, res) {
+    const { category_id, name, description, price } = req.body ?? {};
 
-module.exports = { getMenu };
+    if (!Number.isInteger(category_id) || typeof name !== "string" ||
+        !name.trim() || typeof price !== "number" || price < 0) {
+        return res.status(400).json({ success: false, message: "Valid category_id, name and price are required" });
+    }
+
+    try {
+        const result = await pool.query(
+            `INSERT INTO menu_items (category_id, name, description, price)
+       VALUES ($1, $2, $3, $4) RETURNING *`,
+            [category_id, name.trim(), description, price]
+        );
+        res.status(201).json({ success: true, data: result.rows[0] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Could not create item" });
+    }
+}
+module.exports = { getMenu, createMenuItem };
