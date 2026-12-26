@@ -115,7 +115,7 @@ async function updateOrderStatus(req, res) {
         if (result.rowCount === 0) {
             return res.status(409).json({ success: false, message: "Order not found or wrong status" });
         }
-        res.json({ success: true, data: result.rows[0] });
+        req.app.get("io").to(`order:${id}`).emit("order:status", result.rows[0]);
     } catch (error) {
         console.error(error);
         res.status(500).json({ success: false, message: "Could not update order" });
