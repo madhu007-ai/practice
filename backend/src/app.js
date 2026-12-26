@@ -1,8 +1,10 @@
 const express = require("express");
 const pool = require("./config/db");
 const menuRoutes = require("./routes/menuRoutes");
+const cors = require("cors");
 
 const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json());
 
 app.get("/api/health", (req, res) => {
@@ -24,4 +26,5 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/tables", require("./routes/tableRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api/analytics", require("./routes/analyticsRoutes"));
+
 module.exports = app;

@@ -3,7 +3,9 @@ const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
 
 function setupSockets(server) {
-    const io = new Server(server, { cors: { origin: "http://localhost:5173" } });
+    const io = new Server(server, {
+        cors: { origin: process.env.CLIENT_URL || "http://localhost:5173" },
+    });
 
     io.use(async (socket, next) => {
         const { token, trackingId } = socket.handshake.auth;
