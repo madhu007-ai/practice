@@ -15,7 +15,7 @@ async function createTable(req, res) {
        VALUES ($1, $2, $3) RETURNING *`,
             [req.user.restaurantId, table_number, token]
         );
-        const qr_code = await QRCode.toDataURL(`http://localhost:5173/table/${token}`);
+        const qr_code = await QRCode.toDataURL(`${process.env.CLIENT_URL || "http://localhost:5173"}/table/${token}`);
         res.status(201).json({ success: true, data: { ...result.rows[0], qr_code } });
     } catch (error) {
         if (error.code === "23505") {
