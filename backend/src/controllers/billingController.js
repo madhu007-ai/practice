@@ -28,5 +28,28 @@ async function payOrder(req, res) {
         res.status(500).json({ success: false, message: "Could not record payment" });
     }
 }
+async function getBill(req, res) {
+    try {
+        const result = await pool.query(
+            `SELECT o.id, o.subtotal, o.vat, o.total, (p.id IS NOT NULL) AS paid,
+              json_agg(json_build_object('name', m.name, 'quantity', i.quantity,
+                                         'unit_price', i.unit_price)) AS items
+       FROM orders o
+       JOIN order_items i ON i.order_id = o.id
+       JOIN menu_items m ON m.id = i.menu_item_id
+       LEFT JOIN payments p ON p.order_id = o.id
+       WHERE o.request_id::text = $1
+       GROUP BY o.id, p.id`,
+            [req.params.trackingId]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+        res.json({ success: true, data: result.rows[0] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Could not load bill" });
+    }
+}
 
-module.exports = { payOrder };
+module.exports = { payOrder, getBill };
