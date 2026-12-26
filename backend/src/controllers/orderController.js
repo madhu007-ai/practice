@@ -121,4 +121,19 @@ async function updateOrderStatus(req, res) {
         res.status(500).json({ success: false, message: "Could not update order" });
     }
 }
-module.exports = { createOrder, getKitchenOrders, updateOrderStatus };
+async function trackOrder(req, res) {
+    try {
+        const result = await pool.query(
+            "SELECT id, status, total, created_at FROM orders WHERE request_id::text = $1",
+            [req.params.trackingId]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+        res.json({ success: true, data: result.rows[0] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Could not load order" });
+    }
+}
+module.exports = { createOrder, getKitchenOrders, updateOrderStatus, trackOrder };
