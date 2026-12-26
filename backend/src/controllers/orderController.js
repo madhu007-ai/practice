@@ -55,6 +55,7 @@ async function createOrder(req, res) {
         }
 
         await client.query("COMMIT");
+        req.app.get("io").to(`kitchen:${table.restaurant_id}`).emit("order:new", order);
         res.status(201).json({ success: true, data: order });
     } catch (error) {
         if (client) await client.query("ROLLBACK");
