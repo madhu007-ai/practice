@@ -23,4 +23,5 @@ app.use("/api/menu", menuRoutes);
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/tables", require("./routes/tableRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
+app.use("/api/analytics", require("./routes/analyticsRoutes"));
 module.exports = app;
